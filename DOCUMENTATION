@@ -1,0 +1,144 @@
+# Day 1 – Project Setup and Environment Configuration
+
+## Project
+AI-Powered Digital Crime Scene Investigator
+
+## 1. Project Understanding
+
+The goal of this project is to develop an AI-powered digital forensic investigation platform that analyses network traffic data, detects suspicious activities using Machine Learning, and uses Generative AI to explain the findings and generate understandable investigation reports.
+
+## 2. Problem Statement
+
+Cyberattacks are becoming increasingly difficult to detect because computer networks generate huge volumes of data every day. Manually analysing this data to identify suspicious activities and understand cyberattacks is time-consuming and challenging.
+
+Our project aims to develop an AI-powered Digital Crime Scene Investigator that uses Machine Learning to detect and classify suspicious network activities and Generative AI to explain the findings and generate understandable digital forensic investigation reports.
+
+## 3. Project Workflow
+
+1. Collect network traffic data.
+2. Explore and understand the dataset.
+3. Clean and preprocess the data.
+4. Perform Exploratory Data Analysis (EDA).
+5. Train Machine Learning models to detect suspicious network activities.
+6. Use Generative AI to explain model predictions.
+7. Generate investigation reports.
+8. Build and deploy the application to the cloud.
+
+## 4. Technologies and Libraries
+
+### Programming Language
+- Python
+
+### Data Analysis
+- Pandas
+- NumPy
+
+### Data Visualisation
+- Matplotlib
+- Seaborn
+
+### Machine Learning
+- Scikit-learn
+
+### Development Environment
+- Visual Studio Code
+- Jupyter Notebook
+- Python Virtual Environment
+
+## 5. Project Folder Structure
+
+AI-Forensic-Project/
+
+- data/
+  - raw/
+  - processed/
+- notebooks/
+- src/
+- reports/
+- requirements.txt
+- README.md
+
+## 6. Environment Setup
+
+Completed the following tasks:
+
+1. Created the project directory.
+2. Created a Python virtual environment.
+3. Activated the virtual environment.
+4. Installed the required Python libraries.
+5. Created the requirements.txt file.
+6. Created the notebooks folder.
+7. Prepared the project structure for development.
+
+## 7. Key Learnings
+
+1. Understood the overall project objective.
+2. Learned the role of Machine Learning in detecting suspicious network traffic.
+3. Understood how Generative AI can explain ML findings.
+4. Understood the importance of data preprocessing and analysis.
+5. Set up a Python development environment.
+6. Organised the project into separate folders for data, notebooks, source code and reports.
+
+## Day 1 Status
+
+Project understanding, folder structure, Python environment and initial library installation completed successfully.
+
+
+# Day 2 – Dataset Exploration
+
+## Project
+AI-Powered Digital Crime Scene Investigator
+
+## Dataset
+CIC-IDS-2017
+
+## 1. Dataset Organisation
+Downloaded and organised the CIC-IDS-2017 dataset into the following folder:
+
+`data/raw/CIC-IDS-2017/`
+
+The folder contains 8 CSV files.
+
+## 2. Dataset Loading
+Loaded the Monday dataset using Pandas.
+
+File: `Monday-WorkingHours.pcap_ISCX.csv`
+
+## 3. Dataset Dimensions
+- Total rows: 529,918
+- Total columns: 79
+- Numerical integer columns: 54
+- Numerical decimal columns: 24
+- Text columns: 1
+
+## 4. Attack Label Analysis
+The Monday dataset contains only one label:
+
+- BENIGN: 529,918 records
+
+BENIGN represents normal network traffic.
+
+This dataset alone cannot train a classification model to distinguish normal traffic from attacks because it does not contain attack examples.
+
+## 5. Missing Value Analysis
+- Missing values found: 64
+- Affected column: Flow Bytes/s
+
+## 6. Duplicate Analysis
+- Duplicate rows: 26,935
+- Unique rows after keeping the first occurrence: 502,983
+
+Duplicates will be investigated before deciding whether to remove them.
+
+## 7. Key Learnings
+1. Learned to load CSV datasets using Pandas.
+2. Explored dataset dimensions, columns and data types.
+3. Analysed attack labels using value_counts().
+4. Identified missing values using isnull().
+5. Identified duplicate records using duplicated().
+6. Understood why a dataset containing only one class is insufficient for attack classification.
+
+## Day 2 Status
+Dataset downloaded, organised and initially explored successfully.
+
+No missing values or duplicate records have been modified or removed yet.
