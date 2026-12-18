@@ -142,3 +142,132 @@ Duplicates will be investigated before deciding whether to remove them.
 Dataset downloaded, organised and initially explored successfully.
 
 No missing values or duplicate records have been modified or removed yet.
+
+
+
+# Day 3 – CIC-IDS-2017 Dataset Analysis
+
+## 1. Objective
+
+The objective of Day 3 was to analyze all eight CIC-IDS-2017 CSV files, understand their traffic labels, combine them into a single master dataset, and investigate dataset quality.
+
+## 2. Dataset Overview
+
+Analyzed all 8 CSV files from the CIC-IDS-2017 dataset.
+
+Combined all files using Pandas `pd.concat()`.
+
+**Final Dataset Dimensions:**
+- Total records: 2,830,743
+- Total columns: 79
+- Total traffic categories: 15 (14 attack categories and BENIGN)
+- Memory usage: 1,833.87 MiB (approximately 1.79 GiB)
+
+The combined DataFrame was stored in `master_df`.
+
+## 3. Traffic Label Distribution
+
+| Traffic Category | Number of Records |
+|---|---:|
+| BENIGN | 2,273,097 |
+| DoS Hulk | 231,073 |
+| PortScan | 158,930 |
+| DDoS | 128,027 |
+| DoS GoldenEye | 10,293 |
+| FTP-Patator | 7,938 |
+| SSH-Patator | 5,897 |
+| DoS slowloris | 5,796 |
+| DoS Slowhttptest | 5,499 |
+| Bot | 1,966 |
+| Web Attack – Brute Force | 1,507 |
+| Web Attack – XSS | 652 |
+| Infiltration | 36 |
+| Web Attack – SQL Injection | 21 |
+| Heartbleed | 11 |
+
+## 4. Normal vs Attack Traffic
+
+- BENIGN traffic: 2,273,097 records (approximately 80.3%).
+- Attack traffic: 557,646 records (approximately 19.7%).
+
+The dataset is imbalanced because normal traffic has significantly more records than several attack categories.
+
+## 5. Missing Value Analysis
+
+Used Pandas `isnull()` to identify missing values.
+
+**Finding:**
+- Column affected: `Flow Bytes/s`
+- Missing values: 1,358
+- Missing values in other columns: 0
+
+Further investigation showed that all 1,358 records with missing `Flow Bytes/s` values had a `Flow Duration` of zero.
+
+These records were preserved for further investigation. No missing values were filled or deleted.
+
+## 6. Duplicate Record Analysis
+
+Used Pandas `duplicated()` to identify duplicate row occurrences.
+
+**Total duplicate occurrences: 308,381**
+
+Duplicate occurrences by traffic category:
+
+| Label | Duplicate Occurrences |
+|---|---:|
+| BENIGN | 176,613 |
+| PortScan | 68,111 |
+| DoS Hulk | 58,224 |
+| SSH-Patator | 2,678 |
+| FTP-Patator | 2,005 |
+| DoS slowloris | 411 |
+| DoS Slowhttptest | 271 |
+| Web Attack – Brute Force | 37 |
+| Bot | 13 |
+| DDoS | 11 |
+| DoS GoldenEye | 7 |
+
+Duplicate rows were not removed because repeated network-flow records require further investigation before deletion.
+
+## 7. Important Observations
+
+1. Monday's dataset contains only BENIGN traffic.
+2. Different dataset files contain different attack categories.
+3. The dataset has significant class imbalance.
+4. Some attack categories have very few records, such as Heartbleed (11) and Infiltration (36).
+5. All missing `Flow Bytes/s` values occur in records where `Flow Duration` is zero.
+6. Duplicate occurrences are present in both normal and attack traffic.
+7. Some Web Attack labels display an unusual replacement character, indicating a possible encoding issue that needs investigation.
+
+## 8. Tools and Technologies Used
+
+- Python
+- Pandas
+- NumPy
+- Jupyter Notebook
+- OS module
+- CIC-IDS-2017 dataset
+
+## 9. Work Completed
+
+- Explored all eight CSV files.
+- Identified all 15 traffic labels.
+- Calculated traffic category distributions.
+- Combined all CSV files into one master DataFrame.
+- Verified the combined dataset dimensions and label counts.
+- Measured memory usage.
+- Investigated missing values.
+- Investigated duplicate records.
+- Preserved the original dataset without deleting or modifying records.
+
+## 10. Conclusion
+
+Day 3 focused on understanding and validating the complete CIC-IDS-2017 dataset.
+
+The eight CSV files were successfully combined into a master dataset containing 2,830,743 records and 79 columns.
+
+The analysis identified class imbalance, missing values, duplicate occurrences, and a possible label encoding issue.
+
+These findings will guide the next stage of the project: data cleaning and preprocessing.
+
+**Next Step:** Day 4 – Data Cleaning and Preprocessing.
