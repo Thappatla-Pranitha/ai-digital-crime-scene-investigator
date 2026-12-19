@@ -271,3 +271,94 @@ The analysis identified class imbalance, missing values, duplicate occurrences, 
 These findings will guide the next stage of the project: data cleaning and preprocessing.
 
 **Next Step:** Day 4 – Data Cleaning and Preprocessing.
+
+
+
+## Day 4 – Data Cleaning and Duplicate Analysis
+
+### 1. Column Standardization
+- Standardized all 79 column names.
+- Removed leading and trailing spaces.
+
+### 2. Working Dataset
+- Created working_df as a separate copy.
+- Original master_df preserved.
+- Shape: 2,830,743 × 79.
+
+### 3. Missing and Infinite Values
+- Original missing values: 1,358.
+- Flow Bytes/s infinite values: 1,509.
+- Flow Packets/s infinite values: 2,867.
+- Converted infinite values into NaN.
+- Working dataset missing values after conversion: 5,734.
+- No rows deleted.
+
+### 4. Duplicate Analysis
+- Duplicate occurrences: 308,381.
+- Rows belonging to duplicate groups: 403,550.
+- BENIGN and attack traffic both contain duplicates.
+- Duplicates retained for further investigation.
+
+### 5. Data Preservation
+- Original dataset shape: 2,830,743 × 79.
+- Working dataset shape: 2,830,743 × 79.
+- Original dataset remains unchanged.
+
+### 6. Conclusion
+Investigated missing values, infinite values, and duplicate records. Created a separate working dataset and preserved all original records. No duplicate records were removed.
+
+
+## Day 5 – Duplicate Analysis and Investigation
+
+### Objective
+Investigate duplicate network-flow records in the combined CIC-IDS-2017 dataset and understand their distribution, frequency, and potential impact on machine learning.
+
+### 1. Duplicate Statistics
+- Total records: 2,830,743
+- Extra duplicate occurrences: 308,381
+- Extra duplicate percentage: 10.89%
+- Unique duplicate groups: 95,071
+- Rows belonging to duplicate groups: 403,550
+
+### 2. Duplicate Group Distribution
+- Minimum group size: 2
+- Median group size: 2
+- Mean group size: 4.23
+- Maximum group size: 9,329
+
+Most duplicate groups contain only 2–4 occurrences, while a small number have very high repetition counts.
+
+### 3. Duplicate Distribution by Label
+The highest numbers of rows belonging to duplicate groups were:
+- BENIGN: 236,257
+- PortScan: 101,501
+- DoS Hulk: 59,564
+- SSH-Patator: 2,826
+- FTP-Patator: 2,457
+
+PortScan had the highest duplicate-group percentage (63.87%), followed by SSH-Patator (47.92%) and FTP-Patator (30.95%).
+
+### 4. Consistency Investigation
+Checked the number of unique labels within exact duplicate groups.
+
+Maximum unique labels found: 1.
+
+This indicates that exact duplicate records have consistent traffic labels.
+
+### 5. Most Repeated Record
+The largest duplicate group appeared 9,329 times and was labelled DoS Hulk.
+
+Its features included:
+- Destination Port: 80
+- Flow Duration: 3
+- Total Forward Packets: 2
+- Total Backward Packets: 0
+
+### 6. Data Quality and ML Considerations
+- Duplicate records may cause data leakage if identical records appear in both training and testing datasets.
+- Highly repeated records require further investigation.
+- Duplicate removal has not been performed.
+- The original master dataset remains preserved.
+
+### Conclusion
+Completed an initial duplicate investigation of the CIC-IDS-2017 dataset. Identified 95,071 duplicate groups and 308,381 extra duplicate occurrences. Further preprocessing decisions will be made after considering their impact on model training and evaluation.
