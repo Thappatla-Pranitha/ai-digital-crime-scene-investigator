@@ -599,3 +599,179 @@ Day 7 focused on investigating data quality issues and making evidence-based pre
 The original dataset remains preserved, and no records have been deleted.
 
 The findings will guide the next stage of the project: preparing the dataset for machine learning, selecting useful features, handling missing values, and designing a leakage-aware training and testing strategy.
+
+
+# Day 8 — Memory-Efficient Data Preprocessing and Group-Aware Train/Test Split
+
+## 1. Objective
+
+The objective of Day 8 was to prepare the CIC-IDS-2017 dataset for machine learning while managing memory efficiently and preventing data leakage between training and testing datasets.
+
+The original dataset contained approximately 2.83 million network-flow records across eight CSV files.
+
+## 2. Work Completed
+
+### 2.1 Combined the raw datasets
+
+- Processed all eight CIC-IDS-2017 CSV files.
+- Used chunk-based processing with a chunk size of 50,000 records.
+- Combined the files into a single processed dataset.
+
+### 2.2 Removed constant features
+
+Identified and removed eight features containing only zero values:
+
+- Bwd PSH Flags
+- Bwd URG Flags
+- Fwd Avg Bytes/Bulk
+- Fwd Avg Packets/Bulk
+- Fwd Avg Bulk Rate
+- Bwd Avg Bytes/Bulk
+- Bwd Avg Packets/Bulk
+- Bwd Avg Bulk Rate
+
+These features provided no useful variation for machine learning.
+
+After removal, the dataset contained 70 features and one target column (`Label`), giving 71 columns.
+
+### 2.3 Handled missing and infinite values
+
+During data-quality analysis, we identified missing and infinite values in:
+
+- Flow Bytes/s
+- Flow Packets/s
+
+We replaced positive and negative infinity values with NaN.
+
+Final missing-value counts:
+
+| Feature | Missing values |
+|---|---:|
+| Flow Bytes/s | 2,867 |
+| Flow Packets/s | 2,867 |
+
+We retained the affected records instead of deleting them.
+
+**Decision:** Missing values will be handled through median imputation during model preprocessing. The imputer must be fitted using training data only to prevent data leakage.
+
+### 2.4 Created a group-aware train/test split
+
+A normal random train/test split can place identical network-flow feature records in both datasets.
+
+To reduce this risk, we implemented a group-aware splitting strategy.
+
+Steps:
+1. Excluded the target column (`Label`) from feature hashing.
+2. Generated SHA-256 hashes for each feature row.
+3. Stored row IDs, feature hashes, and split assignments in an SQLite database.
+4. Assigned identical feature groups to the same split using a deterministic hash-based rule.
+5. Exported the training and testing datasets in chunks.
+
+This ensured that identical feature groups did not appear in both datasets.
+
+## 3. Errors and Problems Encountered
+
+### Problem 1: Pandas deprecation warning
+
+**What happened:**
+
+Pandas displayed a warning when using the `inplace=True` parameter with DataFrame operations such as `drop()`.
+
+**Why it happened:**
+
+Pandas is changing how certain inplace operations behave in future versions.
+
+**How we handled it:**
+
+The warning did not interrupt execution or affect the output. We noted the recommended change to avoid relying on deprecated inplace behavior in future code.
+
+### Problem 2: Memory limitations during duplicate analysis
+
+**What happened:**
+
+The notebook became slow and a duplicate-checking operation was interrupted with `KeyboardInterrupt`.
+
+**Why it happened:**
+
+The dataset contained more than 2.8 million records. Full-dataset duplicate operations required substantial memory and processing time.
+
+**How we solved it:**
+
+- Avoided repeatedly processing the entire dataset in memory.
+- Used chunk-based processing.
+- Used SHA-256 feature hashes to identify identical feature groups.
+- Stored group information in SQLite instead of keeping all intermediate information in memory.
+
+### Problem 3: Boolean indexing error during train/test export
+
+**Error:**
+
+`IndexingError: Unalignable boolean Series provided as indexer`
+
+**Why it happened:**
+
+The Boolean Series used for filtering did not have an index aligned with the DataFrame being filtered.
+
+**How we solved it:**
+
+Converted the Boolean Series into a NumPy array and used positional indexing:
+
+```python
+train_mask = assignments["split"].eq("train").to_numpy()
+
+train_chunk = chunk.iloc[train_mask]
+```
+
+This ensured that the mask was applied by row position rather than index alignment.
+
+The incomplete export files from the failed attempt were removed before the corrected export.
+
+### Problem 4: DuckDB was unavailable
+
+**What happened:**
+
+DuckDB was not installed in the project environment.
+
+**How we solved it:**
+
+Instead of adding another dependency, we used Python's built-in `sqlite3` module.
+
+SQLite successfully stored the feature hashes and train/test assignments.
+
+### Problem 5: Memory-efficient export of large datasets
+
+**What happened:**
+
+Exporting more than 2.8 million records at once could consume too much memory.
+
+**How we solved it:**
+
+Used chunk-based CSV reading and writing with 50,000 records per chunk.
+
+We also verified the exported row counts independently.
+
+## 4. Final Dataset Results
+
+| Metric | Result |
+|---|---:|
+| Total records | 2,830,743 |
+| Total columns | 71 |
+| Feature columns | 70 |
+| Target column | 1 |
+| Number of classes | 15 |
+| Training records | 2,267,442 |
+| Testing records | 563,301 |
+| Training percentage | 80.10% |
+| Testing percentage | 19.90% |
+| Feature groups shared across splits | 0 |
+| Infinite values after cleaning | 0 |
+
+### Class imbalance observation
+
+The dataset contains 15 classes, but the distribution is highly imbalanced.
+
+BENIGN traffic represents approximately 80.3% of the records. Some attack classes, such as Heartbleed and Infiltration, have very few examples.
+
+This means accuracy alone will not be sufficient to evaluate the model.
+
+We will also examine
