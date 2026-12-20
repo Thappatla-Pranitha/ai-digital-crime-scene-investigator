@@ -440,3 +440,162 @@ Findings:
 
 ### Conclusion
 Feature quality analysis helped identify constant columns, zero-dominated features and highly correlated feature pairs. The investigation demonstrated that high correlation does not always mean two features are identical. Feature removal decisions must be based on evidence rather than arbitrary thresholds.
+
+
+# Day 7 – Data Cleaning Decisions and Duplicate Investigation
+
+## 1. Objective
+
+The objective of Day 7 was to investigate data quality issues identified during dataset exploration and decide how to handle them before machine learning model development.
+
+The investigation focused on:
+- Missing values
+- Exact duplicate records
+- Identical feature vectors with different labels
+- Repeated feature groups
+
+No records were deleted or modified during this investigation.
+
+## 2. Missing Value Investigation
+
+The dataset contained 1,358 missing values in the `Flow Bytes/s` feature.
+
+Further investigation revealed:
+- All 1,358 records had a `Flow Duration` of 0.
+- 949 records belonged to `DoS Hulk`.
+- 409 records belonged to `BENIGN`.
+
+### Decision
+
+- Retain all records.
+- Do not replace missing values with zero because an undefined flow rate is not necessarily a measured zero.
+- Handle missing values during the machine learning preprocessing stage.
+- Fit imputation methods using training data only to prevent data leakage.
+
+## 3. Exact Duplicate Record Investigation
+
+The following results were obtained:
+
+| Metric | Count |
+|---|---:|
+| Total records | 2,830,743 |
+| Extra duplicate records | 308,381 |
+| Rows belonging to duplicate groups | 403,550 |
+
+The 308,381 extra duplicate records represent approximately 10.89% of the dataset.
+
+### Extra duplicate records by label
+
+| Label | Duplicate records |
+|---|---:|
+| BENIGN | 176,613 |
+| PortScan | 68,111 |
+| DoS Hulk | 58,224 |
+| SSH-Patator | 2,678 |
+| FTP-Patator | 2,005 |
+| DoS slowloris | 411 |
+| DoS Slowhttptest | 271 |
+| Web Attack - Brute Force | 37 |
+| Bot | 13 |
+| DDoS | 11 |
+| DoS GoldenEye | 7 |
+
+All exact full-row duplicate groups investigated had consistent labels.
+
+### Decision
+
+Duplicate records were retained during this stage.
+
+Removing duplicates without understanding their distribution could alter class proportions and affect model training.
+
+However, repeated records must be considered during train-test splitting to avoid data leakage.
+
+## 4. Identical Feature Vectors with Conflicting Labels
+
+A further investigation was performed by excluding the target column (`Label`) and comparing records using their feature values.
+
+Pandas row hashing was used to identify identical feature vectors.
+
+### Results
+
+- Conflicting feature groups: 698
+- Total records involved: 7,020
+
+### Conflicting label combinations
+
+| Label combination | Number of groups |
+|---|---:|
+| BENIGN + PortScan | 564 |
+| BENIGN + DoS Hulk | 130 |
+| BENIGN + DDoS | 3 |
+| BENIGN + DoS slowloris | 1 |
+| **Total** | **698** |
+
+All conflicting groups contained the BENIGN label alongside an attack label.
+
+### Interpretation
+
+Some records have identical recorded feature values but different target labels.
+
+This means the available features cannot distinguish those records.
+
+Possible explanations include limitations in the recorded flow features or differences in the dataset's labeling and traffic-capture methodology.
+
+The investigation does not establish that any particular label is incorrect.
+
+### Decision
+
+- Retain all conflicting records.
+- Do not change their labels.
+- Document this as a dataset limitation.
+- Consider this ambiguity when evaluating classification performance.
+- Prevent identical feature groups from appearing in both training and testing sets.
+
+## 5. Repeated Feature Group Investigation
+
+Feature vectors were grouped using hashes calculated without the target column.
+
+| Metric | Count |
+|---|---:|
+| Total records | 2,830,743 |
+| Unique feature groups | 2,521,664 |
+| Feature groups with repeated records | 95,479 |
+| Largest feature group size | 9,329 |
+
+These results show that many network records share identical feature values.
+
+The largest repeated feature group contains 9,329 records.
+
+### Decision
+
+Repeated feature vectors will be considered during dataset splitting.
+
+A group-aware splitting strategy will be investigated to prevent identical feature vectors from crossing training and testing boundaries.
+
+## 6. Final Data Cleaning Decisions
+
+| Data quality issue | Decision |
+|---|---|
+| Missing values in Flow Bytes/s | Retain and handle during model preprocessing |
+| Exact duplicate records | Retain for now |
+| Identical features with conflicting labels | Retain and document |
+| Repeated feature groups | Account for during train-test splitting |
+| Original dataset | Preserve without destructive changes |
+
+## 7. Key Learnings
+
+During Day 7, the following concepts were learned:
+
+1. Missing values should not automatically be replaced with zero.
+2. Duplicate records should be investigated before removal.
+3. Identical features with different labels create classification ambiguity.
+4. Repeated records can cause data leakage when splitting datasets randomly.
+5. Data cleaning decisions should depend on the problem, dataset characteristics, and model requirements.
+
+## 8. Conclusion
+
+Day 7 focused on investigating data quality issues and making evidence-based preprocessing decisions.
+
+The original dataset remains preserved, and no records have been deleted.
+
+The findings will guide the next stage of the project: preparing the dataset for machine learning, selecting useful features, handling missing values, and designing a leakage-aware training and testing strategy.
