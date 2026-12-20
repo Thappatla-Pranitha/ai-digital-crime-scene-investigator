@@ -362,3 +362,81 @@ Its features included:
 
 ### Conclusion
 Completed an initial duplicate investigation of the CIC-IDS-2017 dataset. Identified 95,071 duplicate groups and 308,381 extra duplicate occurrences. Further preprocessing decisions will be made after considering their impact on model training and evaluation.
+
+
+## Day 6 – Feature Quality Analysis
+
+### Objective
+Investigate constant features, zero-dominated features and highly correlated numerical features to identify potential redundant information.
+
+### 1. Constant Features
+Identified 8 constant features:
+
+- Bwd PSH Flags
+- Bwd URG Flags
+- Fwd Avg Bytes/Bulk
+- Fwd Avg Packets/Bulk
+- Fwd Avg Bulk Rate
+- Bwd Avg Bytes/Bulk
+- Bwd Avg Packets/Bulk
+- Bwd Avg Bulk Rate
+
+All eight features contained only zero values.
+
+**Finding:** Constant features cannot distinguish records and are candidates for exclusion from model inputs.
+
+### 2. Zero-Dominated Features
+Investigated seven non-constant features with more than 95% zero values:
+
+- Fwd URG Flags
+- CWE Flag Count
+- RST Flag Count
+- ECE Flag Count
+- FIN Flag Count
+- Fwd PSH Flags
+- SYN Flag Count
+
+Four features had non-zero values only in BENIGN records in this dataset. FIN Flag Count, Fwd PSH Flags and SYN Flag Count contained non-zero values across multiple labels.
+
+**Decision:** Retain these features for now because rare values may still provide useful information for attack detection.
+
+### 3. Correlation Analysis
+Calculated correlations between numerical features and identified 39 unique feature pairs with absolute correlation greater than 0.95.
+
+### 4. Identical Feature Pairs
+Identified five pairs with exactly identical values:
+
+- Fwd URG Flags – CWE Flag Count
+- Fwd PSH Flags – SYN Flag Count
+- Fwd Header Length – Fwd Header Length.1
+- Total Backward Packets – Subflow Bwd Packets
+- Total Fwd Packets – Subflow Fwd Packets
+
+**Finding:** These pairs contain duplicate information. One feature from each pair may be excluded from model inputs.
+
+### 5. Perfectly Correlated but Different Features
+Investigated four pairs with correlation equal to 1.0:
+
+- Fwd Packet Length Mean – Avg Fwd Segment Size
+- Bwd Packet Length Mean – Avg Bwd Segment Size
+- Total Length of Bwd Packets – Subflow Bwd Bytes
+- Total Length of Fwd Packets – Subflow Fwd Bytes
+
+Used numerical tolerance to investigate whether their values were approximately equal.
+
+Findings:
+- First pair: approximately equal across all records.
+- Second pair: approximately equal across all records.
+- Third pair: 146 differing records, all BENIGN.
+- Fourth pair: 1 differing record, BENIGN.
+
+**Decision:** These features require consideration of their definitions before selecting which to retain.
+
+### 6. Final Decision
+- No columns were deleted.
+- Original dataset and working dataset were preserved.
+- Identified constant and redundant features as candidates for future feature selection.
+- Feature selection will be performed after considering the project objective, feature meanings and model requirements.
+
+### Conclusion
+Feature quality analysis helped identify constant columns, zero-dominated features and highly correlated feature pairs. The investigation demonstrated that high correlation does not always mean two features are identical. Feature removal decisions must be based on evidence rather than arbitrary thresholds.
