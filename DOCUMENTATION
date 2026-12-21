@@ -775,3 +775,80 @@ BENIGN traffic represents approximately 80.3% of the records. Some attack classe
 This means accuracy alone will not be sufficient to evaluate the model.
 
 We will also examine
+
+
+## Day 09 — Memory-Efficient ML Preprocessing Pipeline
+
+### Objective
+Prepare the CIC-IDS2017 training and testing datasets for machine learning while managing limited system memory and preventing data leakage.
+
+### 1. Median Imputation
+
+Identified missing values in two numerical features:
+
+| Feature | Training Median |
+|---|---:|
+| Flow Bytes/s | 4602.4178285 |
+| Flow Packets/s | 110.0935612 |
+
+- Calculated medians using training data only.
+- Saved the values in `training_medians.json`.
+- Applied the same medians to training and testing datasets.
+- Used batch processing with 10,000 rows per batch.
+
+### 2. Incremental Feature Scaling
+
+Used Scikit-learn's `StandardScaler` with `partial_fit()`.
+
+- Fitted the scaler incrementally using training data only.
+- Processed all 70 numerical features.
+- Saved the fitted scaler as `standard_scaler.pkl`.
+- Applied the learned statistics using `transform()`.
+
+### 3. Data Transformation
+
+Separated input features (`X`) and target labels (`y`).
+
+Standardization formula:
+
+z = (x - mean) / standard deviation
+
+Processed both datasets in batches of 10,000 records.
+
+### 4. Output Files
+
+| File | Purpose |
+|---|---|
+| `training_medians.json` | Saved imputation values |
+| `standard_scaler.pkl` | Fitted scaling object |
+| `CIC_IDS_2017_train_imputed.csv` | Imputed training data |
+| `CIC_IDS_2017_test_imputed.csv` | Imputed testing data |
+| `CIC_IDS_2017_train_scaled.csv` | Standardized training data |
+| `CIC_IDS_2017_test_scaled.csv` | Standardized testing data |
+
+### 5. Final Processing Results
+
+| Dataset | Records |
+|---|---:|
+| Training | 2,267,442 |
+| Testing | 563,301 |
+| Total | 2,830,743 |
+
+- All 70 numerical features retained.
+- Target labels preserved.
+- Training and testing transformations completed.
+- Test data transformed using training-fitted statistics.
+- Batch processing used to reduce memory pressure.
+
+### 6. Important ML Practices
+
+- Avoided fitting preprocessing statistics on test data.
+- Prevented data leakage by reusing training medians and the fitted scaler.
+- Preserved the original train/test split.
+- Kept generated datasets and model artifacts out of GitHub.
+
+### Day 09 Outcome
+
+Completed memory-efficient median imputation and incremental feature scaling for the CIC-IDS2017 dataset.
+
+**Next:** Develop a multiclass classification model that handles all 15 traffic categories and addresses class imbalance.
