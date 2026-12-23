@@ -950,3 +950,116 @@ Some significant errors included:
 | BENIGN | DoS Hulk | 9,658 |
 | BENIGN | PortScan | 8,477 |
 | SSH-Patator | BENIGN
+
+# Day 11: Baseline Model Error Analysis and Class Imbalance Investigation
+
+## 1. Objective
+
+The objective of Day 11 was to analyze the performance of the trained SGDClassifier, identify poorly detected attack classes, investigate misclassification patterns, and understand the impact of class imbalance.
+
+## 2. Re-evaluation of the Baseline Model
+
+Reloaded the saved SGDClassifier and evaluated it against the test dataset in batches of 5,000 records.
+
+- Total test records: 563,301
+- Correct predictions: 536,982
+- Incorrect predictions: 26,319
+- Accuracy: 95.33%
+- Macro Recall: 44.81%
+- Macro F1-score: 44.10%
+
+The confusion matrix was reconstructed during evaluation and used to calculate per-class precision, recall, and F1-score.
+
+## 3. Per-Class Performance Analysis
+
+The model performed well on several major classes:
+
+| Class | Recall |
+|---|---:|
+| BENIGN | 95.56% |
+| DDoS | 96.28% |
+| DoS Hulk | 97.30% |
+| PortScan | 99.26% |
+| FTP-Patator | 88.68% |
+
+However, six classes had zero recall:
+
+- Bot
+- SSH-Patator
+- Web Attack – Brute Force
+- Web Attack – XSS
+- Heartbleed
+- Web Attack – SQL Injection
+
+Infiltration also had poor recall at 12.50%.
+
+## 4. Misclassification Analysis
+
+Investigated how the model classified the six weakest attack classes.
+
+| Actual Class | Predicted as BENIGN |
+|---|---:|
+| Bot | 304 |
+| SSH-Patator | 1,119 |
+| Web Attack – Brute Force | 291 |
+| Web Attack – XSS | 140 |
+| Heartbleed | 2 |
+| Web Attack – SQL Injection | 7 |
+
+Most missed minority-class attacks were incorrectly classified as BENIGN.
+
+This indicates that the model struggles to distinguish several minority attack patterns from normal network traffic.
+
+## 5. Training Dataset Class Imbalance
+
+Analyzed the training dataset distribution.
+
+Important observations:
+
+- Total training records: 2,267,442
+- BENIGN records: 1,820,615 (80.29%)
+- DoS Hulk records: 185,230 (8.17%)
+- PortScan records: 127,167 (5.61%)
+- DDoS records: 102,799 (4.53%)
+
+The four largest classes account for approximately 98.60% of the training dataset.
+
+Some minority classes have extremely few training examples:
+
+| Class | Training Records |
+|---|---:|
+| Heartbleed | 9 |
+| Web Attack – SQL Injection | 13 |
+| Infiltration | 28 |
+| Web Attack – XSS | 508 |
+| Web Attack – Brute Force | 1,216 |
+
+## 6. Key Findings
+
+1. High overall accuracy does not guarantee good minority-class detection.
+2. The model frequently classifies minority attacks as BENIGN.
+3. Existing class weighting did not adequately solve the imbalance problem.
+4. Extremely small training samples limit the model's ability to learn rare attack patterns.
+5. Accuracy alone is insufficient for evaluating this imbalanced multiclass classification problem.
+
+## 7. Next Steps
+
+The next phase will focus on controlled model improvement.
+
+Planned activities:
+
+- Create a validation dataset from the training data.
+- Keep the existing test dataset separate during model tuning.
+- Experiment with alternative class-weight strategies.
+- Compare macro precision, macro recall, macro F1-score, and per-class recall.
+- Evaluate improvements without sacrificing performance on major classes.
+
+## 8. Conclusion
+
+Day 11 established a clear understanding of the baseline model's weaknesses.
+
+Although the SGDClassifier achieved 95.33% accuracy, its minority-class detection performance requires improvement.
+
+The findings will guide the next phase of model experimentation.
+
+**Status: Day 11 Analysis Completed.**
