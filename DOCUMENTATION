@@ -1063,3 +1063,276 @@ Although the SGDClassifier achieved 95.33% accuracy, its minority-class detectio
 The findings will guide the next phase of model experimentation.
 
 **Status: Day 11 Analysis Completed.**
+
+# DAY 12–13: MODEL VALIDATION, GLOBAL SHUFFLING & EXPERIMENTS
+
+**Date:** 29 December 2026  
+**Project:** AI Digital Crime Scene Investigator  
+**Dataset:** CIC-IDS-2017
+
+---
+
+## DAY 12 — GROUP-AWARE VALIDATION SPLIT
+
+### Objective
+Create a separate validation dataset for model experimentation while preserving the original test dataset for final evaluation.
+
+### 1. Model-level data split
+
+Created a new `model_split_assignments` table in the existing SQLite database (`crime_scene_groups.db`).
+
+Used SHA-256 feature-group hashes to assign complete feature groups to model training or validation. The original test partition remained unchanged.
+
+**Final dataset distribution:**
+
+| Partition | Records |
+|---|---:|
+| Model Training | 1,815,347 |
+| Validation | 452,095 |
+| Original Test | 563,301 |
+| **Total** | **2,830,743** |
+
+**Leakage verification:**
+- Feature groups crossing partitions: 0
+- Original test partition preserved.
+- Validation data kept separate from model training.
+
+### 2. Dataset exports
+
+Generated:
+
+- `CIC_IDS_2017_model_train.csv`
+- `CIC_IDS_2017_validation.csv`
+
+### 3. Fresh feature scaling
+
+Fitted a new `StandardScaler` exclusively on the model-training partition using chunk-based `partial_fit`.
+
+Saved:
+
+- `model_standard_scaler.pkl`
+- `CIC_IDS_2017_model_train_scaled.csv`
+- `CIC_IDS_2017_validation_scaled.csv`
+
+This ensured that validation records were not used when fitting the scaler.
+
+**Day 12 completed successfully.**
+
+---
+
+## DAY 13 — SHUFFLING INVESTIGATION & MODEL EXPERIMENTS
+
+### 1. Chunk-local shuffle investigation
+
+The initial shuffling approach randomized rows within individual 5,000-row chunks and then changed the chunk order.
+
+However, this did not create a true global shuffle. Class ordering remained strongly concentrated within individual chunks.
+
+**Diagnostic results:**
+
+| Metric | Result |
+|---|---:|
+| Total chunks | 364 |
+| Average unique classes per chunk | 1.89 |
+| Single-class chunks | 115 |
+| Chunks above 90% class dominance | 287 |
+| Average dominant-class share | 93.65% |
+
+This experiment demonstrated that chunk-local shuffling was unsuitable for incremental SGD training.
+
+### 2. True global shuffle using external merge sort
+
+Implemented a memory-conscious global shuffling approach.
+
+**Process:**
+1. Read training records in chunks of 5,000.
+2. Generated random sort keys.
+3. Sorted each chunk independently.
+4. Created temporary sorted runs.
+5. Merged runs using `heapq.merge`.
+6. Wrote the final globally shuffled dataset.
+7. Removed temporary files after completion.
+
+**Results:**
+
+| Metric | Result |
+|---|---:|
+| Input records | 1,815,347 |
+| Sorted runs | 364 |
+| Final records | 1,815,347 |
+| Final output | `CIC_IDS_2017_model_train_shuffled.csv` |
+
+The process completed successfully without loading the entire dataset into RAM.
+
+**Global shuffle verification:**
+
+| Metric | Result |
+|---|---:|
+| Total chunks | 364 |
+| Average unique classes per chunk | 11.69 |
+| Single-class chunks | 0 |
+| Chunks above 90% class dominance | 0 |
+| Average dominant-class share | 80.39% |
+
+The remaining dominant-class share is expected because BENIGN represents approximately 80.38% of the training data.
+
+---
+
+## 3. V3 — SGD CLASSIFIER WITH GLOBAL SHUFFLING
+
+Trained a fresh `SGDClassifier` using the globally shuffled training dataset and incremental `partial_fit`.
+
+**Model configuration:**
+- Loss: `log_loss`
+- Penalty: `l2`
+- Alpha: `0.0001`
+- Learning rate: `optimal`
+- Class weighting: Existing square-root inverse-frequency strategy, capped at 5.
+- Training batch size: 5,000.
+
+**Saved artifacts:**
+- `sgd_intrusion_classifier_v3_global_shuffle.pkl`
+- `validation_confusion_matrix_v3.npy`
+
+### V3 validation results
+
+| Metric | Score |
+|---|---:|
+| Accuracy | 95.49% |
+| Macro Precision | 42.43% |
+| Macro Recall | 43.13% |
+| Macro F1 | 42.67% |
+| Weighted F1 | 95.44% |
+
+### V2 vs V3 comparison
+
+| Metric | V2 | V3 |
+|---|---:|---:|
+| Accuracy | 87.29% | 95.49% |
+| Macro Precision | 30.15% | 42.43% |
+| Macro Recall | 22.93% | 43.13% |
+| Macro F1 | 23.55% | 42.67% |
+| Weighted F1 | 83.70% | 95.44% |
+
+Global shuffling significantly improved the model's validation performance.
+
+### V3 class-level observations
+
+Strong recall:
+- BENIGN: 96.82%
+- DDoS: 96.46%
+- DoS Hulk: 87.26%
+- PortScan: 99.11%
+
+Classes with zero validation recall:
+- Bot
+- SSH-Patator
+- Web Attack Brute Force
+- Web Attack XSS
+
+SQL Injection had no validation examples, so its recall could not be evaluated. Heartbleed and Infiltration had only three validation examples each, making their metrics unreliable.
+
+---
+
+## 4. V4 — TARGETED CLASS-WEIGHT EXPERIMENT
+
+### Objective
+Investigate whether increasing class weights could improve detection of the four poorly classified minority classes.
+
+Increased the class weights of:
+
+- Bot
+- SSH-Patator
+- Web Attack Brute Force
+- Web Attack XSS
+
+Their weights were increased to 10. Other class weights remained unchanged.
+
+**Saved artifacts:**
+- `sgd_intrusion_classifier_v4.pkl`
+- `validation_confusion_matrix_v4.npy`
+- `model_class_weights_v4.json`
+
+### V4 validation results
+
+| Metric | V3 | V4 |
+|---|---:|---:|
+| Accuracy | 95.49% | 95.40% |
+| Macro Precision | 42.43% | 42.80% |
+| Macro Recall | 43.13% | 43.12% |
+| Macro F1 | 42.67% | 42.86% |
+| Weighted F1 | 95.44% | 95.41% |
+
+### Important findings
+
+Despite increasing the weights, none of the four targeted classes achieved correct predictions.
+
+A further training-set diagnostic also showed zero training recall for these classes.
+
+This indicates that simply increasing class weights is insufficient to solve the minority-class classification problem with the current linear SGD model.
+
+**Conclusion:** V4 did not provide a meaningful improvement in minority-class detection. V3 remains the stronger SGD baseline for practical comparison.
+
+---
+
+## 5. CONFLICTING FEATURE-GROUP INVESTIGATION
+
+Investigated whether identical feature vectors associated with different labels could explain the poor detection of the four targeted classes.
+
+Used the SQLite feature-group database and labels from the model-training and validation partitions.
+
+**Result:**
+- Conflicting feature groups found: 526
+- The four targeted classes did not appear in the displayed conflicting-group results.
+
+This makes conflicting labels an unlikely explanation for their zero recall in this particular investigation.
+
+Note: The earlier full-dataset investigation found 698 conflicting groups. These counts refer to different data scopes and should not be treated as identical measurements.
+
+---
+
+## 6. OVERALL DAY 12–13 CONCLUSIONS
+
+1. Created a separate group-aware validation partition without changing the original test partition.
+2. Fitted a fresh scaler using only model-training records.
+3. Identified the limitations of chunk-local shuffling.
+4. Implemented true global shuffling using external merge sort.
+5. Improved validation performance substantially from V2 to V3.
+6. Tested targeted class-weight increases in V4.
+7. Confirmed that class weighting alone did not solve the four targeted minority-class failures.
+8. Investigated conflicting feature groups.
+9. Kept the original test dataset untouched for final model evaluation.
+
+**Current best SGD experiment:** V3 — 95.49% validation accuracy and 42.67% macro F1.
+
+---
+
+## 7. NEXT PHASE — LIGHTGBM (V5)
+
+Selected LightGBM as the next model family to investigate.
+
+### Why LightGBM?
+
+SGD is a linear classifier. LightGBM is a gradient-boosted decision tree algorithm capable of learning nonlinear relationships and feature interactions.
+
+This makes it a suitable next experiment for the CIC-IDS-2017 tabular classification task.
+
+**Installation completed:**
+- Package: LightGBM
+- Installed version: 4.7.0
+- Version verification: Successful
+
+### Next steps
+
+1. Design a memory-efficient training dataset strategy for the 8 GB RAM environment.
+2. Preserve the existing group-aware train/validation separation.
+3. Ensure minority classes are represented in the training experiment.
+4. Train and evaluate LightGBM on the validation partition.
+5. Compare its macro F1, per-class recall, precision, and confusion matrix against V3.
+6. Keep the original test set untouched until model selection is complete.
+
+**Status: LightGBM installed. V5 training has not started.**
+
+---
+
+**END OF DAY 12–13 DOCUMENTATION**
