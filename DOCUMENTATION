@@ -1336,3 +1336,121 @@ This makes it a suitable next experiment for the CIC-IDS-2017 tabular classifica
 ---
 
 **END OF DAY 12–13 DOCUMENTATION**
+
+
+# DAY 14 — LIGHTGBM MODEL DEVELOPMENT AND CLASS-WEIGHT EXPERIMENTS
+
+## 1. Objective
+
+Develop a nonlinear multiclass intrusion detection model using LightGBM and investigate whether targeted class weighting can improve detection of minority attack classes, particularly Web Attack XSS.
+
+Two experiments were conducted:
+
+- **V5:** Unweighted LightGBM baseline.
+- **V6:** LightGBM with 3× sample weighting for Web Attack XSS.
+
+Both experiments used the same group-aware training and validation partitions.
+
+## 2. Why LightGBM?
+
+LightGBM was selected because:
+
+- It handles large structured/tabular datasets efficiently.
+- It can learn nonlinear feature interactions.
+- It supports multiclass classification.
+- It provides feature importance information.
+- It offers configurable memory and computational settings.
+
+The experiments used LightGBM 4.7.0.
+
+## 3. Dataset Preparation
+
+The model used:
+
+| Partition | Records |
+|---|---:|
+| Training | 1,815,347 |
+| Validation | 452,095 |
+| Test | 563,301 |
+
+Features: 70 numerical features.
+
+Classes: 15.
+
+Labels were converted into integer class IDs using `lightgbm_label_mapping.json`.
+
+LightGBM native binary datasets were created:
+
+- `lightgbm_train.bin`
+- `lightgbm_validation.bin`
+
+The original test partition remained untouched during model selection.
+
+## 4. V5 — Unweighted LightGBM Baseline
+
+### Configuration
+
+| Parameter | Value |
+|---|---:|
+| Objective | multiclass |
+| Number of classes | 15 |
+| Learning rate | 0.05 |
+| Number of leaves | 31 |
+| Maximum depth | -1 |
+| Minimum data in leaf | 100 |
+| Feature fraction | 0.8 |
+| Bagging fraction | 0.8 |
+| Bagging frequency | 1 |
+| L1 regularization | 0.0 |
+| L2 regularization | 1.0 |
+| Maximum bins | 127 |
+| Number of threads | 4 |
+| Maximum boosting rounds | 300 |
+| Early stopping | 50 rounds |
+
+### Training result
+
+- Best iteration: 143
+- Validation multi-logloss: 0.00369859
+
+### Validation metrics
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 99.8967% |
+| Macro Precision | 87.59% |
+| Macro Recall | 84.10% |
+| Macro F1 | 85.43% |
+| Weighted F1 | 99.8943% |
+
+The reported macro metrics include all 15 classes, including SQL Injection, which had zero validation examples.
+
+### Important class-level findings
+
+| Class | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| BENIGN | 99.97% | 99.93% | 99.95% |
+| Bot | 88.35% | 76.05% | 81.74% |
+| DDoS | 100.00% | 100.00% | 100.00% |
+| DoS Hulk | 99.84% | 99.97% | 99.90% |
+| PortScan | 99.37% | 99.98% | 99.67% |
+| Brute Force | 73.83% | 85.91% | 79.41% |
+| XSS | 54.41% | 35.24% | 42.77% |
+
+## 5. V5 Error Analysis
+
+The main minority-class issue was confusion between:
+
+- Web Attack XSS
+- Web Attack Brute Force
+
+Out of 105 validation XSS records:
+
+- 37 were correctly classified as XSS.
+- 65 were classified as Brute Force.
+- 2 were classified as BENIGN.
+- 1 was classified as PortScan.
+
+The mean predicted probabilities for actual XSS records were:
+
+| Class probability
