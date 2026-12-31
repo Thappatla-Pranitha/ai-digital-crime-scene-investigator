@@ -1454,3 +1454,96 @@ Out of 105 validation XSS records:
 The mean predicted probabilities for actual XSS records were:
 
 | Class probability
+
+
+
+## Day 15 — Final Test Evaluation and Error Analysis
+
+### Objective
+Evaluate the selected LightGBM V5 model on the untouched test partition to measure its final performance and generalization.
+
+### Evaluation methodology
+- Selected `lightgbm_v5.txt` as the primary model.
+- Used the test partition containing 563,301 records.
+- Applied the `model_standard_scaler.pkl` fitted exclusively on the model training partition.
+- Processed test records in chunks of 10,000 to accommodate limited system memory.
+- Used the existing LightGBM label mapping.
+- Generated predictions without retraining or modifying the model.
+- Evaluated all 15 classes.
+
+### Final test results
+
+| Metric | Score |
+|---|---:|
+| Accuracy | 99.8910% |
+| Macro F1 | 88.6702% |
+| Weighted F1 | 99.8880% |
+| Test records | 563,301 |
+
+Macro F1 includes all 15 classes, including classes with very small support.
+
+### Per-class F1 scores
+
+| Class | F1 |
+|---|---:|
+| BENIGN | 99.95% |
+| Bot | 82.49% |
+| DDoS | 99.98% |
+| DoS GoldenEye | 99.63% |
+| DoS Hulk | 99.92% |
+| DoS Slowhttptest | 99.45% |
+| DoS slowloris | 99.47% |
+| FTP-Patator | 100.00% |
+| Heartbleed | 100.00% |
+| Infiltration | 93.33% |
+| PortScan | 99.65% |
+| SSH-Patator | 100.00% |
+| Web Attack Brute Force | 77.04% |
+| Web Attack SQL Injection | 40.00% |
+| Web Attack XSS | 39.15% |
+
+### Error analysis
+
+The largest misclassification patterns were:
+
+- BENIGN → PortScan: 219 records
+- Bot → BENIGN: 96 records
+- XSS → Brute Force: 95 records
+- BENIGN → DoS Hulk: 53 records
+- Brute Force → XSS: 44 records
+- BENIGN → Bot: 36 records
+
+### Key findings
+
+1. The model achieved 99.89% accuracy on the untouched test partition.
+2. Common attack categories achieved strong detection performance.
+3. XSS and Brute Force showed substantial confusion.
+4. Bot detection remains an improvement area.
+5. SQL Injection had only 8 test examples, so its measured performance is not statistically reliable.
+6. Heartbleed and Infiltration also had very limited test support.
+7. Test results were used for final evaluation, not hyperparameter tuning.
+
+### Final model decision
+
+LightGBM V5 was retained as the primary model because it demonstrated strong overall performance and balanced results across the evaluated attack categories.
+
+LightGBM V6 remains an experimental alternative that prioritizes XSS recall at the expense of Brute Force detection.
+
+### Saved artifacts
+
+- `lightgbm_v5_final_test_metrics.csv`
+- `lightgbm_v5_final_test_confusion_matrix.npy`
+- `lightgbm_v5_final_test_y_true.npy`
+- `lightgbm_v5_final_test_y_pred.npy`
+
+### Limitations
+
+- The dataset contains severe class imbalance.
+- Some attack categories have very few evaluation examples.
+- XSS detection requires further investigation.
+- Performance on CIC-IDS2017 does not establish performance on real-world network traffic.
+- Further testing on independent network datasets is necessary before considering deployment.
+
+### Day 15 outcome
+
+Completed final evaluation of the selected LightGBM model on the untouched test partition, analyzed class-level performance and misclassifications, and saved the final evaluation artifacts.
