@@ -91,6 +91,8 @@ ai-digital-crime-scene-investigator/
 │
 ├── docs/
 │   └── ARCHITECTURE.md
+├── examples/
+│   └── predict_example.py
 │
 ├── models/
 │   ├── lightgbm_v5.txt
@@ -111,9 +113,10 @@ ai-digital-crime-scene-investigator/
 └── requirements.txt
 ```
 
+
 ## Installation
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Thappatla-Pranitha/ai-digital-crime-scene-investigator.git
@@ -121,61 +124,86 @@ git clone https://github.com/Thappatla-Pranitha/ai-digital-crime-scene-investiga
 cd ai-digital-crime-scene-investigator
 ```
 
-Create a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-Activate it on Windows:
+### 3. Activate the virtual environment
+
+**Windows (PowerShell):**
 
 ```powershell
-venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+**Windows (Command Prompt):**
+
+```cmd
+venv\Scripts\activate.bat
+```
+
+**Linux / macOS:**
 
 ```bash
-pip install -r requirements.txt
+source venv/bin/activate
 ```
+
+### 4. Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 5. Run the prediction example
+
+```bash
+python examples/predict_example.py
+```
+
 
 ## Run the Inference Pipeline
 
-The reusable prediction interface is available in `src/predict.py`.
+The project includes a standalone example to demonstrate how to load the trained model and generate predictions.
 
-Example:
+Run it from the project root:
 
-```python
-import pandas as pd
-from src.predict import IntrusionPredictor
-
-# Initialize the trained model
-predictor = IntrusionPredictor()
-
-# Create sample network flow records
-sample = pd.DataFrame(
-    0.0,
-    index=range(2),
-    columns=predictor.scaler_features
-)
-
-# Generate predictions
-results = predictor.predict(sample)
-
-print(results)
+**Windows:**
+```powershell
+python examples/predict_example.py
 ```
+
+**Linux / macOS:**
+```bash
+python examples/predict_example.py
+```
+
+The script:
+- Loads the trained LightGBM model.
+- Uses the saved preprocessing artifacts.
+- Creates two synthetic records with all 70 expected features.
+- Generates attack predictions and confidence scores.
 
 Example output:
 
 ```text
-  Predicted_Attack  Confidence
-0           BENIGN    0.999845
-1           BENIGN    0.999845
+Intrusion Predictor loaded successfully.
+Features: 70
+Classes: 15
+
+Intrusion Detection Results
+-----------------------------------
+Predicted_Attack  Confidence
+          BENIGN    0.999845
+          BENIGN    0.999845
 ```
 
-**Note:** The example uses synthetic zero-valued records to demonstrate the inference interface, not to represent actual network traffic.
+**Note:** This example uses synthetic zero-valued records to demonstrate the inference pipeline. It does not represent actual network traffic or establish detection accuracy.
 
-For real predictions, provide raw network flow records containing all 70 expected features.
+For real predictions, provide network flow records containing all 70 expected features.
+
 
 ## Limitations
 

@@ -1547,3 +1547,190 @@ LightGBM V6 remains an experimental alternative that prioritizes XSS recall at t
 ### Day 15 outcome
 
 Completed final evaluation of the selected LightGBM model on the untouched test partition, analyzed class-level performance and misclassifications, and saved the final evaluation artifacts.
+
+# DAY 17 — Automated Testing of the Inference Pipeline
+
+## 1. Objective
+
+The objective of Day 17 was to implement automated tests for the reusable intrusion prediction pipeline.
+
+Testing helps verify that the saved LightGBM model and preprocessing components work correctly when different types of input are provided. It also helps identify errors before the project is used by another developer.
+
+## 2. Implementation
+
+Created the following file:
+
+```text
+tests/
+└── test_predict.py
+```
+
+Used Python's built-in `unittest` framework to test the `IntrusionPredictor` class implemented in `src/predict.py`.
+
+The model and preprocessing artifacts are loaded only once using `setUpClass()` to avoid unnecessary repeated loading.
+
+## 3. Automated Test Cases
+
+Implemented 10 automated tests:
+
+| Test | Purpose |
+|---|---|
+| Prediction output shape | Verifies predictions for multiple records |
+| Prediction columns | Checks the expected output column names |
+| Confidence validation | Ensures confidence scores are between 0 and 1 |
+| Missing-value handling | Checks handling of NaN and infinite values |
+| Missing-feature rejection | Ensures incomplete input is rejected |
+| Empty-input rejection | Prevents prediction on empty data |
+| Target-label rejection | Prevents the target column from being used as an input feature |
+| Dictionary input | Verifies support for a single dictionary record |
+| Reordered features | Checks that feature order is handled correctly |
+| Duplicate-feature rejection | Ensures duplicate feature names are rejected |
+
+## 4. Testing Method
+
+Executed the test suite from the project root directory:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+The test suite loads the saved model and uses synthetic input containing all 70 expected features.
+
+## 5. Results
+
+<escape>```text
+Intrusion Predictor loaded successfully.
+Features: 70
+Classes: 15
+
+Ran 10 tests in 0.392s
+
+OK
+```</escape>
+
+**Result: 10 out of 10 tests passed.**
+
+The tests confirmed that the inference pipeline:
+- Accepts supported input formats.
+- Produces predictions with the expected output structure.
+- Returns valid confidence scores.
+- Handles supported missing and infinite values.
+- Rejects invalid inputs, including missing, duplicate, or target features.
+- Handles reordered input features.
+
+## 6. Git and Version Control
+
+Created and committed the automated test file.
+
+**Commit:**
+```text
+7cdc375
+Day 17: Add automated inference pipeline tests
+```
+
+Successfully pushed the changes to the GitHub main branch.
+
+Repository: https://github.com/Thappatla-Pranitha/ai-digital-crime-scene-investigator
+
+## 7. Outcome
+
+Day 17 successfully established an automated testing foundation for the project's inference pipeline.
+
+The project now has 10 repeatable tests that help verify important prediction and input-validation behaviours without manually checking each case.
+
+**Next Step — Day 18:** Improve project usability and make it easier for another developer to install, understand, and run the inference pipeline.
+
+---
+
+**Important Note:** These tests validate the inference pipeline's software behaviour using synthetic inputs. They do not independently establish model accuracy or guarantee performance on real-world network traffic.
+
+# DAY 18 — Project Usability and Reproducibility
+
+## 1. Objective
+
+The objective of Day 18 was to make the project easier for other developers and recruiters to install, understand, and run without depending on Jupyter Notebook.
+
+## 2. Standalone Prediction Example
+
+Created a new directory and Python script:
+
+```text
+examples/
+└── predict_example.py
+```
+
+Implemented a standalone example that:
+
+- Loads the trained LightGBM model through `IntrusionPredictor`.
+- Uses the saved preprocessing artifacts.
+- Creates two synthetic records with all 70 expected features.
+- Generates attack predictions and confidence scores.
+
+### Import Path Handling
+
+Initially, running the script resulted in:
+
+```text
+ModuleNotFoundError: No module named 'src'
+```
+
+Resolved this by adding the project root to Python's import path using `pathlib` and `sys.path`.
+
+The standalone script subsequently executed successfully.
+
+## 3. README Improvements
+
+Updated `README.md` to improve installation and usage instructions.
+
+Changes included:
+
+- Added virtual environment setup instructions.
+- Added activation commands for Windows PowerShell, Windows Command Prompt, Linux, and macOS.
+- Standardized dependency installation using `python -m pip`.
+- Added instructions to run the standalone prediction example.
+- Documented expected example output.
+- Added the `examples/` directory to the project structure.
+- Clarified that synthetic inputs demonstrate the inference interface and do not represent real network traffic.
+
+## 4. Verification
+
+Executed the automated test suite:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+**Result: 10 out of 10 tests passed.**
+
+Executed the standalone prediction example:
+
+```powershell
+python examples/predict_example.py
+```
+
+Verified:
+- Model loaded successfully.
+- 70 expected features recognized.
+- 15 classes loaded.
+- Two predictions generated successfully.
+- Confidence scores returned.
+
+Also executed:
+
+```powershell
+git diff --check
+```
+
+No whitespace errors were reported.
+
+## 5. Outcome
+
+Day 18 improved the project's usability and reproducibility.
+
+The repository now includes a standalone inference example and clearer cross-platform installation instructions.
+
+Another developer can follow the README to set up the environment and execute the prediction pipeline without manually copying code from a notebook.
+
+**Next Step — Day 19:** Review project packaging and prepare the repository for external use.
+
+**Important:** The synthetic example verifies software execution, not real-world intrusion detection performance.
