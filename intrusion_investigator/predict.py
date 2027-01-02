@@ -12,11 +12,12 @@ import pandas as pd
 # 1. Project paths
 # --------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+# --------------------------------------------------
+# 1. Package paths
+# --------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = PROJECT_ROOT / "models"
+PACKAGE_DIR = Path(__file__).resolve().parent
+MODEL_DIR = PACKAGE_DIR / "models"
 
 MODEL_PATH = MODEL_DIR / "lightgbm_v5.txt"
 SCALER_PATH = MODEL_DIR / "model_standard_scaler.pkl"

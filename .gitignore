@@ -18,3 +18,7 @@ data/processed/
 
 # VS Code settings
 .vscode/
+# Python packaging artifacts
+build/
+dist/
+*.egg-info/

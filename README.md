@@ -82,7 +82,6 @@ Some rare classes have very few test examples, so their reported metrics should 
 
 ## Project Structure
 
-```text
 ai-digital-crime-scene-investigator/
 │
 ├── data/
@@ -91,27 +90,33 @@ ai-digital-crime-scene-investigator/
 │
 ├── docs/
 │   └── ARCHITECTURE.md
+│
 ├── examples/
 │   └── predict_example.py
 │
-├── models/
-│   ├── lightgbm_v5.txt
-│   ├── model_standard_scaler.pkl
-│   ├── lightgbm_label_mapping.json
-│   └── training_medians.json
+├── intrusion_investigator/
+│   ├── __init__.py
+│   ├── predict.py
+│   └── models/
+│       ├── __init__.py
+│       ├── lightgbm_v5.txt
+│       ├── model_standard_scaler.pkl
+│       ├── lightgbm_label_mapping.json
+│       └── training_medians.json
 │
 ├── notebooks/
 │   └── 01_dataset_exploration.ipynb
 │
-├── src/
-│   └── predict.py
-│
 ├── tests/
+│   └── test_predict.py
+│
+├── dist/
+│   └── intrusion_investigator-1.0.0-py3-none-any.whl
 │
 ├── DOCUMENTATION
 ├── README.md
+├── pyproject.toml
 └── requirements.txt
-```
 
 
 ## Installation
@@ -162,7 +167,17 @@ python -m pip install -r requirements.txt
 ```bash
 python examples/predict_example.py
 ```
+## Using the Prediction Package
 
+The project provides an installable Python package named
+`intrusion_investigator`.
+
+Example:
+
+```python
+from intrusion_investigator.predict import IntrusionPredictor
+
+predictor = IntrusionPredictor()
 
 ## Run the Inference Pipeline
 

@@ -49,15 +49,28 @@ All preprocessing artifacts were created during training and reused during infer
 
 The reusable inference module is located at:
 
-`src/predict.py`
+`intrusion_investigator/predict.py`
 
-It provides the `IntrusionPredictor` class, which accepts raw network flow features and returns:
+It is distributed as an installable Python package named
+`intrusion_investigator`.
+
+The package provides the `IntrusionPredictor` class, which accepts
+network flow features and returns:
 
 - Predicted attack category.
 - Model confidence score.
 
-The inference pipeline validates feature names, feature count, and missing values before prediction.
+The trained model and preprocessing artifacts are stored inside:
 
+`intrusion_investigator/models/`
+
+The inference pipeline validates feature names, feature count,
+and missing values before prediction.
+
+The package can be imported using:
+
+```python
+from intrusion_investigator.predict import IntrusionPredictor
 ## 7. Technology Stack
 
 - Python
